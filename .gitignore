@@ -10,3 +10,7 @@ version.txt
 __pycache__/
 *.pyc
 .env
+
+# Generated build outputs
+/build/
+/dist/
