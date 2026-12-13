@@ -1,5 +1,6 @@
 from github_backup import backup
 from mode import mode
+from recovery import forgot_password
 
 def _read_choice():
     try:
@@ -65,7 +66,8 @@ def Settings():
             print("2. edit nasa api")
             print("3. edit your name")
             print("4. enter developer mode")
-            print("5. exit")
+            print("5. forgot password")
+            print("6. exit")
             choose = _read_choice()
 
             if choose is None:
@@ -89,6 +91,8 @@ def Settings():
                     print(f"Could not enter developer mode: {error}")
                     developer_mode = False
             elif choose == 5:
+                forgot_password()
+            elif choose == 6:
                 return
             else:
                 print("Invalid choice!")

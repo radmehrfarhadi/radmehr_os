@@ -2,7 +2,11 @@ name_radmehr_os.txt
 nasa_api_key.txt
 api_key_radmehr_os.txt
 admin.txt
+password.hash
+password.hash.tmp
 last_backup.txt
+recovery.hash
+recovery_email.txt
 password.txt
 version.txt
 ../test_gui.py
