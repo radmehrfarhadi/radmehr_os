@@ -12,6 +12,10 @@
   Build • Learn • Explore • Automate
 </p>
 
+<p align="center">
+  <b>v1.1 — The Recovery Update</b>
+</p>
+
 ---
 
 ## 📖 About
@@ -23,6 +27,18 @@ The project started as a way to learn Python by building a real-world applicatio
 Radmehr OS combines multiple modules including **Artificial Intelligence, NASA Space tools, Games, Utilities, Settings, and automated GitHub backup**.
 
 🚧 The project is actively under development, with new features being added continuously.
+
+---
+
+## 🆕 What's New in v1.1
+
+Released December 13, 2026.
+
+* Radmehr Recovery System (RRS) with email verification and password reset.
+* PBKDF2-HMAC-SHA256 password hashing with random salts and 600,000 iterations.
+* Temporary-file replacement for password hash updates.
+* Improved GitHub backup staging and error reporting.
+* Local password hash removed from the current tracked files.
 
 ---
 
@@ -71,6 +87,22 @@ Radmehr OS combines multiple modules including **Artificial Intelligence, NASA S
 * Run GitHub backup
 * View backup information
 * Manage Radmehr OS settings
+* Enter password-protected Developer Mode
+* Recover a forgotten developer password
+
+---
+
+## 🔐 Radmehr Recovery System (RRS)
+
+RRS provides a developer password recovery workflow through the Settings menu.
+
+* Local security question and recovery email checks
+* Authenticated WordPress REST API requests over HTTPS
+* Six-digit email verification codes with a five-minute validity period and limited attempts
+* New password confirmation and salted PBKDF2 hashing
+* Temporary-file replacement to reduce the risk of incomplete password hash writes
+
+Recovery requires privately provisioned local files and authorized server credentials. These are not distributed with the repository. The current implementation is a development prototype, not an independently audited authentication system; public distribution and additional security testing remain planned.
 
 ---
 
@@ -81,7 +113,8 @@ Radmehr OS includes a built-in GitHub backup system for managing project backups
 It can:
 
 * 🔍 Detect project changes automatically
-* ➕ Add modified files to Git
+* ➕ Stage new, modified, and deleted files across the repository
+* 🛠️ Capture Git command errors for troubleshooting
 * 📝 Create Git commits
 * 🔄 Synchronize with GitHub using rebase
 * 🚀 Push changes to the remote repository
@@ -103,6 +136,8 @@ radmehr_os/
 ├── tools.py
 ├── settings.py
 ├── github_backup.py
+├── mode.py
+├── recovery.py
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -120,12 +155,16 @@ The following files may contain private information and are intentionally exclud
 api_key_radmehr_os.txt
 nasa_api_key.txt
 name_radmehr_os.txt
+password.hash
+password.hash.tmp
+recovery.hash
+recovery_email.txt
 .env
 ```
 
 These files should remain on the local computer and **must never be committed to a public repository**.
 
-> 🔒 Never publish API keys, passwords, access tokens, or other secrets.
+> 🔒 Never publish API keys, passwords, application passwords, recovery codes, access tokens, or other secrets. Removing a tracked file does not erase its previous Git history.
 
 ---
 
@@ -137,6 +176,8 @@ These files should remain on the local computer and **must never be committed to
 * 🔀 Git
 * 🐙 GitHub
 * 📡 REST APIs
+* WordPress REST API and PHP (recovery backend)
+* PBKDF2-HMAC-SHA256
 * 💻 Command-line interface
 
 ---
@@ -198,9 +239,13 @@ Current dependencies include:
 * [x] Modular project structure
 * [x] ISS Live Tracker
 * [x] Calculator
+* [x] Radmehr Recovery System (initial implementation)
+* [x] Improved GitHub Backup
 
 ### ⏳ Planned
 
+* [ ] Additional recovery security testing and distribution setup
+* [ ] Retry unpublished commits in GitHub Backup
 * [ ] Weather Module
 * [ ] Voice Assistant
 * [ ] File Manager
@@ -221,7 +266,9 @@ Free code signing provided by SignPath.io, certificate by SignPath Foundation.
 
 ### Privacy
 
-Radmehr OS may connect to third-party network services only when the user explicitly uses features that require them, including Google Gemini, NASA APIs, and GitHub backup/synchronization. The project does not intentionally transfer information to other networked systems unless specifically requested by the user or required for a user-invoked feature.
+Radmehr OS may connect to third-party network services only when the user explicitly uses features that require them, including Google Gemini, NASA APIs, GitHub backup/synchronization, and the RRS recovery service. The project does not intentionally transfer information to other networked systems unless specifically requested by the user or required for a user-invoked feature.
+
+When recovery is explicitly invoked, RRS communicates with the project's recovery backend to request and verify an email code. Local security-question answers and new developer passwords are checked or processed locally.
 
 Users of network-dependent features are also subject to the privacy policies and terms of the corresponding third-party services.
 
