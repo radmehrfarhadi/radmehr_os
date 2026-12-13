@@ -12,7 +12,11 @@ def backup():
         print("No changes. Backup skipped.")
         return
 
-    result1 = subprocess.run(["git", "add", "."])
+    result1 = subprocess.run(
+        ["git", "add", "-A"],
+        capture_output=True,
+        text=True
+    )
 
     if result1.returncode == 0:
         print("Successfully added files to git.")
@@ -24,7 +28,9 @@ def backup():
     if commit == "":
         commit = "Radmehr OS backup"
     result2 = subprocess.run(
-        ["git", "commit", "-m", f"{commit}"]
+        ["git", "commit", "-m", commit],
+        capture_output=True,
+        text=True
     )
 
     if result2.returncode == 0:
@@ -33,7 +39,11 @@ def backup():
         print("Failed to commit changes.")
         print(result2.stderr)
         return
-    result3 = subprocess.run(["git", "pull", "--rebase"])
+    result3 = subprocess.run(
+        ["git", "pull", "--rebase"],
+        capture_output=True,
+        text=True
+    )
 
     if result3.returncode == 0:
         print("Git rebase completed successfully.")
@@ -42,7 +52,11 @@ def backup():
         print(result3.stderr)
         return
 
-    result4 = subprocess.run(["git", "push"])
+    result4 = subprocess.run(
+        ["git", "push"],
+        capture_output=True,
+        text=True
+    )
     if result4.returncode == 0:
         backup_time = get_backup_time()
         print("Git push completed successfully.")
