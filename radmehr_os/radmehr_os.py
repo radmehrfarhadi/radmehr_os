@@ -1,5 +1,4 @@
 import sys
-import traceback
 from space import Space
 from ai import AI
 from games import Games
@@ -73,15 +72,4 @@ def menu():
             print("Invalid choice!")
 
 if __name__ == "__main__":
-    try:
-        main()
-    except SystemExit:
-        raise
-    except BaseException:
-        print("\n=== RADMEHR OS ERROR REPORT ===")
-        traceback.print_exc()
-        print("\nThe program hit an error, but CMD will stay open.")
-        try:
-            input("\nPress Enter to close...")
-        except BaseException:
-            pass
+    main()
