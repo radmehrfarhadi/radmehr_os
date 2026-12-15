@@ -1,6 +1,7 @@
 from github_backup import backup
 from mode import mode
 from recovery import forgot_password
+from update import run_update
 
 def _read_choice():
     try:
@@ -8,6 +9,12 @@ def _read_choice():
     except ValueError:
         print("Please enter a number!")
         return None
+
+def safe_update():
+    try:
+        run_update()
+    except Exception as error:
+        print(f"Update failed: {error}")
 
 def Settings():
     developer_mode = False
@@ -25,7 +32,8 @@ def Settings():
             print("4. backup github")
             print("5. show last backup time")
             print("6. edit version")
-            print("7. exit")
+            print("7. Check for Updates")
+            print("8. exit")
             choose = _read_choice()
 
             if choose is None:
@@ -57,6 +65,8 @@ def Settings():
                 with open("radmehr_os/version.txt", "w") as file:
                     file.write(new_version)
             elif choose == 7:
+                safe_update()
+            elif choose == 8:
                 return
             else:
                 print("Invalid choice!")
@@ -67,7 +77,8 @@ def Settings():
             print("3. edit your name")
             print("4. enter developer mode")
             print("5. forgot password")
-            print("6. exit")
+            print("6. Check for Updates")
+            print("7. exit")
             choose = _read_choice()
 
             if choose is None:
@@ -93,6 +104,8 @@ def Settings():
             elif choose == 5:
                 forgot_password()
             elif choose == 6:
+                safe_update()
+            elif choose == 7:
                 return
             else:
                 print("Invalid choice!")

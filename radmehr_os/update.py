@@ -1,0 +1,143 @@
+from pathlib import Path
+import requests
+import zipfile
+import hashlib
+import tempfile
+import shutil
+import subprocess
+import sys
+import os
+
+def get_current_version():
+    return Path(__file__).resolve().with_name("version.txt").read_text().strip()
+def check_for_update():
+    current = tuple(map(int, get_current_version().split(".")))
+    latest = tuple(map(int, get_latest_version().split(".")))
+    if current < latest:
+        print("New update available!")
+        return True
+    elif current == latest:
+        print("You are up to date!")
+        return False
+    else:
+        print("You are using a development version!")
+        return False
+def download_update(asset):
+    url = asset["browser_download_url"]
+
+    update = requests.get(url, stream=True, timeout=30)
+    update.raise_for_status()
+    with open("update.zip", "wb") as file:
+        for chunk in update.iter_content(chunk_size=8192):
+            file.write(chunk)
+    print("Update downloaded successfully!")
+def verify_update():
+    if not zipfile.is_zipfile("update.zip"):
+        print("Invalid ZIP file!")
+        return False
+
+    with zipfile.ZipFile("update.zip", "r") as archive:
+        damaged_file = archive.testzip()
+
+    if damaged_file is not None:
+        print("Damaged ZIP file!")
+        return False
+
+    print("Valid ZIP file!")
+    return True
+def calculate_checksum():
+    sha256 = hashlib.sha256()
+    with open("update.zip", "rb") as file:
+        readed = file.read()
+        sha256.update(readed)
+    return sha256.hexdigest()
+def verify_checksum(expected_hash):
+    actual_hash = calculate_checksum()
+    if expected_hash == actual_hash:
+        print("Checksum verified!")
+        return True
+    print("Checksum mismatch!")
+    return False
+def launch_installer(expected_version, expected_hash):
+    temp_dir = Path(tempfile.mkdtemp(prefix="radmehr_update_"))
+    source = Path(__file__).resolve().with_name("updater.py")
+    shutil.copy2(source, temp_dir / "updater.py")
+    shutil.copy2(Path("update.zip").resolve(), temp_dir / "update.zip")
+    install_dir = Path(__file__).resolve().parent
+    subprocess.Popen(
+        [
+            sys.executable,
+            str(temp_dir / "updater.py"),
+            str(install_dir),
+            str(os.getpid()),
+            expected_version,
+            expected_hash
+        ],
+        cwd=str(temp_dir)
+    )
+
+    sys.exit(0)
+def get_release_info():
+    url = "https://api.github.com/repos/radmehrfarhadi/radmehr_os/releases/latest"
+    response = requests.get(url, timeout=10)
+    response.raise_for_status()
+    return response.json()
+
+def get_latest_version():
+    release = get_release_info()
+    version = release["tag_name"]
+    return version.removeprefix("v")
+def get_update_asset(release):
+    for asset in release["assets"]:
+        if asset["name"] == "radmehr_os_update.zip":
+            return asset
+    raise FileNotFoundError("Update package not found!")
+def get_expected_checksum(asset):
+    digest = asset.get("digest")
+
+    if not digest or not digest.startswith("sha256:"):
+        raise ValueError("SHA-256 digest not found!")
+
+    checksum = digest.removeprefix("sha256:")
+
+    if len(checksum) != 64:
+        raise ValueError("Invalid checksum length!")
+
+    if not all(c in "0123456789abcdef" for c in checksum.lower()):
+        raise ValueError("Invalid checksum characters!")
+
+    return checksum.lower()
+def run_update():
+    release = get_release_info()
+
+    current = get_current_version()
+    latest = release["tag_name"].removeprefix("v")
+
+    current_version = tuple(map(int, current.split(".")))
+    latest_version = tuple(map(int, latest.split(".")))
+
+    if current_version >= latest_version:
+        print("No update needed!")
+        return
+
+    asset = get_update_asset(release)
+    expected_hash = get_expected_checksum(asset)
+
+    download_update(asset)
+
+    if not verify_checksum(expected_hash):
+        return
+
+    if not verify_update():
+        return
+
+    print("Update is ready to install!")
+    answer = input(f"Install Radmehr OS {latest}? (y/n): ")
+
+    if answer.strip().lower() != "y":
+        print("Update cancelled!")
+        return
+
+    launch_installer(latest, expected_hash)
+if __name__ == "__main__":
+    pass

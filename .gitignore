@@ -9,6 +9,8 @@ recovery.hash
 recovery_email.txt
 password.txt
 version.txt
+/update.zip
+/update.zip.part
 ../test_gui.py
 ../request.txt
 __pycache__/
