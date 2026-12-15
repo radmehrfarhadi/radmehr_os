@@ -18,3 +18,7 @@ __pycache__/
 # Generated build outputs
 /build/
 /dist/
+
+# RUS downloaded update packages
+/update.zip
+/update.zip.part
