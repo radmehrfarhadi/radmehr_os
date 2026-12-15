@@ -1,37 +1,33 @@
 def Tools():
-    print("1. 🧮Calculator")
-    print("2. exit")
-    whats_ = int(input("choose! choose!!"))
-    if whats_ == 1:
-        def c():
-            inputs = input("your: ").strip()
+    while True:
+        print("1. Calculator")
+        print("2. exit")
+        choice = input("Choose: ").strip()
+        if choice == "2":
+            return
+        if choice != "1":
+            print("Invalid choice!")
+            continue
+        while True:
+            expression = input("Expression (or back): ").strip()
+            if expression.lower() == "back":
+                break
             try:
-                x, y, z = inputs.split(" ")
-                y = str(y)
-                x = int(x)
-                z = int(z)
+                x, op, y = expression.split()
+                x, y = float(x), float(y)
+                if op == "+":
+                    result = x + y
+                elif op == "-":
+                    result = x - y
+                elif op == "*":
+                    result = x * y
+                elif op == "/":
+                    result = x / y
+                else:
+                    print("Unsupported operator!")
+                    continue
+                print(result)
             except ValueError:
                 print("Invalid! Example: 10 + 5")
-                c()
-                return
-        
-        
-            if y == "+":
-                anser = x + z
-
-            elif y == "-":
-                anser = x - z
-
-            elif y == "*":
-                anser = x * z
-
-            elif y == "/":
-                anser = x / z
-
-            print(f"{anser}")
-
-        c()
-            
-        
-    elif whats_ == 2:
-        return
+            except ZeroDivisionError:
+                print("Cannot divide by zero!")
