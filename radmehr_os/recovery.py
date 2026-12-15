@@ -3,7 +3,7 @@ import hmac
 from pathlib import Path
 import requests
 import getpass
-from mode import hash_password, save_password_hash
+from mode import hash_password, save_password_hash, _password_file
 
 def reset_password():
     password = getpass.getpass("What is your new password? ")
@@ -66,10 +66,24 @@ def verify_recovery_email():
 
     return False
 def forgot_password():
+    try:
+        return _forgot_password()
+    except (OSError, ValueError, KeyError, TypeError):
+        print("Recovery could not be completed. Check your private recovery configuration.")
+        return False
+    except (KeyboardInterrupt, EOFError):
+        print("\nRecovery cancelled.")
+        return False
+
+def _forgot_password():
+    directory = _password_file().parent
+    if not all((directory / name).is_file() for name in ("recovery.hash", "recovery_email.txt")):
+        print("RRS is not configured on this installation. Developer recovery is private.")
+        return False
     print(40 * "=","Radmehr Recovery System",40 * "=")
     print("Who was your best friend in first grade?")
     answer = input(">>> ").strip().casefold()
-    path = Path(__file__).with_name("recovery.hash")
+    path = directory / "recovery.hash"
     with open(path, "r") as file:
         hash1 = file.read()
     salt, saved_hash = hash1.strip().split(":")
@@ -89,7 +103,7 @@ def forgot_password():
 
     print("What Is Admins Gmail?")
     answer_gmail = input(">>> ").strip().casefold()
-    path = Path(__file__).with_name("recovery_email.txt")
+    path = directory / "recovery_email.txt"
     with open(path, "r") as file:
         gmail1 = file.read().strip().casefold()
     if answer_gmail == gmail1:
