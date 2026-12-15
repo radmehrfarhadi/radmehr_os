@@ -12,15 +12,18 @@ def AI():
     if api == "":
         api = input("whats your api? ")
 
+        if not api.strip():
+            print("No API key configured.")
+            return
         with open("api_key_radmehr_os.txt", "w") as file:
             file.write(api)
 
     print("1. chat with ai")
     print("2. exit")
 
-    entered = int(input("choose choose!! "))
+    entered = input("choose choose!! ").strip()
 
-    if entered == 1:
+    if entered == "1":
         client = genai.Client(
             api_key=api
         )
@@ -36,10 +39,10 @@ def AI():
                     model="gemini-3.5-flash",
                     contents=message
                 )
-            except google.genai.errors.ClientError:
+            except Exception:
                 print("get new api and tern on the vpn and back to ai!")
                 return
             print("Gemini:", response.text)
 
-    elif entered == 2:
+    elif entered == "2":
         return
