@@ -5,12 +5,23 @@ def Games():
         print("1. Number Guessing")
         print("2. Rock Paper Scissors")
         print("3. exit")
-        inputs = int(input("enter number! "))
+        try:
+            inputs = int(input("enter number! "))
+        except ValueError:
+            print("Please enter a number!")
+            continue
+        if inputs not in (1, 2, 3):
+            print("Invalid choice!")
+            continue
         if inputs == 1:
             gessing_number = random.randint(1, 100)
             guess_num = 0
             while True:
-                gessed = int(input("you are gessed... "))
+                try:
+                    gessed = int(input("you are gessed... "))
+                except ValueError:
+                    print("Please enter a number!")
+                    continue
                 if gessed > gessing_number:
                     print("Too high!")
                     guess_num+=1
@@ -27,7 +38,7 @@ def Games():
             com = ["rock","paper","scissors"]
             while True:
                 com_com = random.choice(com)
-                player = input("rock or paper or scissors??? ")
+                player = input("rock or paper or scissors??? ").strip().lower()
                 if player not in com:
                     print("Invalid choice!")
                     continue
