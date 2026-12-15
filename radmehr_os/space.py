@@ -8,8 +8,7 @@ def Space():
             api_key = file.read().strip()
 
     except FileNotFoundError:
-        print("Error: nasa_api_key.txt not found!")
-        return
+        api_key = ""
 
     while True:
         print("\n--- NASA Space Menu ---")
@@ -26,6 +25,9 @@ def Space():
 
 
         if choice == 1:
+            if not api_key:
+                print("Set your NASA API key in Settings first.")
+                continue
             nasa_date = input(
                 "What day? (Format: YYYY-MM-DD, example: 2026-07-31): "
             )
@@ -36,7 +38,7 @@ def Space():
             )
 
             try:
-                response = requests.get(url)
+                response = requests.get(url, timeout=15)
                 data = response.json()
 
                 if response.status_code == 200:
@@ -56,7 +58,7 @@ def Space():
                     print(data.get("msg"))
 
             except Exception as e:
-                print("Connection error:", e)
+                print("NASA request failed.")
 
 
 
@@ -64,7 +66,8 @@ def Space():
             url2 = "http://api.open-notify.org/iss-now.json"
 
             try:
-                response = requests.get(url2)
+                response = requests.get(url2, timeout=15)
+                response.raise_for_status()
                 data = response.json()
 
                 lat = data["iss_position"]["latitude"]
