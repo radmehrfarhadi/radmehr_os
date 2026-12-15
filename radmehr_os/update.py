@@ -9,7 +9,11 @@ import sys
 import os
 
 def get_current_version():
-    return Path(__file__).resolve().with_name("version.txt").read_text().strip()
+    if getattr(sys, "frozen", False):
+        base = Path(sys.executable).resolve().parent
+        folder = "data" if sys.platform == "darwin" else "radmehr_os"
+        return (base / folder / "version.txt").read_text(encoding="utf-8").strip()
+    return Path(__file__).resolve().with_name("version.txt").read_text(encoding="utf-8").strip()
 def check_for_update():
     current = tuple(map(int, get_current_version().split(".")))
     latest = tuple(map(int, get_latest_version().split(".")))
@@ -133,6 +137,12 @@ def run_update():
 
     if current_version >= latest_version:
         print("No update needed!")
+        return
+
+    if getattr(sys, "frozen", False):
+        print(f"Radmehr OS {latest} is available. Download the new Windows build from GitHub Actions or Releases.")
+        print("https://github.com/radmehrfarhadi/radmehr_os/releases")
+        print("Automatic installation is currently supported only for Python source builds.")
         return
 
     asset = get_update_asset(release)
