@@ -28,9 +28,10 @@ jobs:
           pip install -r radmehr_os/requirements.txt
           pip install pyinstaller pillow
 
-      - name: Create version file
+      - name: Verify version file
         run: |
-          Set-Content -Path radmehr_os/version.txt -Value "1.0" -NoNewline
+          Get-Content radmehr_os/version.txt
+          if (!(Test-Path radmehr_os/version.txt)) { exit 1 }
 
       - name: Build Radmehr OS
         run: |
@@ -40,8 +41,6 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist/radmehr_os/radmehr_os
           Copy-Item radmehr_os/version.txt dist/radmehr_os/radmehr_os/version.txt
-          Copy-Item radmehr_os/password.hash dist/radmehr_os/radmehr_os/password.hash
-          attrib +h dist\radmehr_os\radmehr_os\password.hash
 
       - name: Remove private runtime files
         run: |
@@ -52,7 +51,11 @@ jobs:
             ".env",
             "last_backup.txt",
             "request.txt",
-            "admin.txt"
+            "admin.txt",
+            "password.hash",
+            "password.hash.tmp",
+            "recovery.hash",
+            "recovery_email.txt"
           )
           Get-ChildItem -Path dist/radmehr_os -Recurse -Force -File | Where-Object {
             $privateFiles -contains $_.Name
@@ -67,7 +70,11 @@ jobs:
             ".env",
             "last_backup.txt",
             "request.txt",
-            "admin.txt"
+            "admin.txt",
+            "password.hash",
+            "password.hash.tmp",
+            "recovery.hash",
+            "recovery_email.txt"
           )
           $found = Get-ChildItem -Path dist/radmehr_os -Recurse -Force -File | Where-Object {
             $privateFiles -contains $_.Name
@@ -76,6 +83,13 @@ jobs:
             $found | ForEach-Object { Write-Host "Private file found: $($_.FullName)" }
             exit 1
           }
+
+      - name: Smoke test Windows executable
+        working-directory: dist/radmehr_os
+        run: |
+          @("BuildTest", "0") | .\radmehr_os.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item name_radmehr_os.txt -ErrorAction SilentlyContinue
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
