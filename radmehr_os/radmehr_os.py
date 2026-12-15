@@ -1,4 +1,6 @@
 import sys
+import os
+from pathlib import Path
 from space import Space
 from ai import AI
 from games import Games
@@ -9,6 +11,10 @@ sys.stdout.reconfigure(encoding="utf-8")
 sys.stdin.reconfigure(encoding="utf-8")
 
 def main():
+    if getattr(sys, "frozen", False):
+        os.chdir(Path(sys.executable).resolve().parent)
+    else:
+        os.chdir(Path(__file__).resolve().parent.parent)
     hello()
     get_name_and_print()
     menu()
@@ -72,4 +78,7 @@ def menu():
             print("Invalid choice!")
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (EOFError, KeyboardInterrupt):
+        print("\nGoodbye!")
