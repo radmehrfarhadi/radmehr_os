@@ -78,10 +78,25 @@ def launch_installer(expected_version, expected_hash):
 
     sys.exit(0)
 def get_release_info():
-    url = "https://api.github.com/repos/radmehrfarhadi/radmehr_os/releases/latest"
-    response = requests.get(url, timeout=10)
+    # Include experimental releases during RUS testing.
+    url = "https://api.github.com/repos/radmehrfarhadi/radmehr_os/releases"
+    response = requests.get(url, params={"per_page": 100}, timeout=10)
     response.raise_for_status()
-    return response.json()
+    candidates = []
+    for release in response.json():
+        if release.get("draft"):
+            continue
+        tag = release.get("tag_name", "").removeprefix("v")
+        parts = tag.split(".")
+        if not parts or not all(part.isascii() and part.isdigit() for part in parts):
+            continue
+        if not any(asset.get("name") == "radmehr_os_update.zip"
+                   for asset in release.get("assets", [])):
+            continue
+        candidates.append((tuple(map(int, parts)), release))
+    if not candidates:
+        raise FileNotFoundError("No compatible RUS release found!")
+    return max(candidates, key=lambda item: item[0])[1]
 
 def get_latest_version():
     release = get_release_info()
@@ -132,7 +147,8 @@ def run_update():
         return
 
     print("Update is ready to install!")
-    answer = input(f"Install Radmehr OS {latest}? (y/n): ")
+    channel = " (experimental pre-release)" if release.get("prerelease") else ""
+    answer = input(f"Install Radmehr OS {latest}{channel}? (y/n): ")
 
     if answer.strip().lower() != "y":
         print("Update cancelled!")
