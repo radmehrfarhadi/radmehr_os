@@ -38,6 +38,8 @@ Radmehr OS combines multiple modules including **Artificial Intelligence, NASA S
 
 ## Try Radmehr OS
 
+**New here? Read the [User Guide](docs/USER_GUIDE.md) to get started.**
+
 [Source code](#-installation) · [Releases](https://github.com/radmehrfarhadi/radmehr_os/releases) · [Report a bug](https://github.com/radmehrfarhadi/radmehr_os/issues/new)
 
 Start with the calculator or terminal games; no API key is needed for those features. AI and NASA APOD require your own API keys.
