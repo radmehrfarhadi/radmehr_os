@@ -3,6 +3,8 @@ name: Build Radmehr OS for Windows
 
 on:
   workflow_dispatch:
+  release:
+    types: [published]
   push:
     branches: ["main"]
 
@@ -12,10 +14,14 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -29,8 +35,11 @@ jobs:
           pip install pyinstaller pillow
 
       - name: Verify version file
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           Get-Content radmehr_os/version.txt
+          if ($env:RELEASE_TAG -and ((Get-Content radmehr_os/version.txt -Raw).Trim() -ne $env:RELEASE_TAG.TrimStart('v'))) { throw 'Release version mismatch' }
           if (!(Test-Path radmehr_os/version.txt)) { exit 1 }
 
       - name: Build Radmehr OS
@@ -96,3 +105,36 @@ jobs:
         with:
           name: RadmehrOS-Windows
           path: dist/radmehr_os/
+
+      - name: Create Windows RUS package
+        run: |
+          $privateFiles = @("name_radmehr_os.txt", "api_key_radmehr_os.txt", "nasa_api_key.txt", ".env", "last_backup.txt", "request.txt", "admin.txt", "password.hash", "password.hash.tmp", "recovery.hash", "recovery_email.txt")
+          $found = Get-ChildItem dist/radmehr_os -Recurse -Force -File | Where-Object { $privateFiles -contains $_.Name }
+          if ($found) { throw "Private runtime files found after smoke test" }
+          python -c "from pathlib import Path; import zipfile; root=Path('dist/radmehr_os'); assert (root/'radmehr_os.exe').is_file(); assert (root/'_internal').is_dir(); assert (root/'radmehr_os/version.txt').is_file(); files=sorted(p for p in root.rglob('*') if p.is_file()); assert not any(p.is_symlink() for p in files); z=zipfile.ZipFile('radmehr_os_windows_update.zip','w',zipfile.ZIP_DEFLATED); [z.write(p,p.relative_to(root).as_posix()) for p in files]; z.close(); z=zipfile.ZipFile('radmehr_os_windows_update.zip'); assert z.testzip() is None; z.close()"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-FileHash radmehr_os_windows_update.zip -Algorithm SHA256
+
+      - name: Upload Windows RUS package
+        uses: actions/upload-artifact@v4
+        with:
+          name: RUS-Windows-update
+          path: radmehr_os_windows_update.zip
+          if-no-files-found: error
+
+  publish-windows-update:
+    if: github.event_name == 'release'
+    needs: build-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RUS-Windows-update
+      - name: Attach Windows update to release
+        run: gh release upload "$RELEASE_TAG" radmehr_os_windows_update.zip --repo "$GH_REPO"
