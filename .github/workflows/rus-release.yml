@@ -1,0 +1,84 @@
+name: RUS Release Package
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (for example v1.2.2)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate release version
+        run: |
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          tag = os.environ["RELEASE_TAG"]
+          assert re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag), "Invalid release tag"
+          assert Path("radmehr_os/version.txt").read_text().strip() == tag[1:], "Version mismatch"
+          PY
+      - name: Install dependencies and test
+        run: |
+          python -m pip install -r radmehr_os/requirements.txt
+          python -m compileall -q radmehr_os
+          python radmehr_os/updater.py --test
+      - name: Build and validate RUS ZIP
+        run: |
+          python - <<'PY'
+          import hashlib, zipfile, stat
+          from pathlib import Path
+          names = ["radmehr_os.py", "settings.py", "mode.py", "recovery.py", "ai.py", "space.py", "games.py", "tools.py", "github_backup.py", "update.py", "updater.py", "requirements.txt", "backup_history.py", "version.txt"]
+          files = [Path("radmehr_os") / n for n in names] + [Path("README.md")]
+          assert all(p.is_file() and not p.is_symlink() for p in files)
+          assert sum(p.stat().st_size for p in files) <= 50 * 1024 * 1024
+          out = Path("radmehr_os_update.zip")
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+              for p in files:
+                  z.write(p, "radmehr_os-main/" + p.as_posix())
+          with zipfile.ZipFile(out) as z:
+              assert z.testzip() is None
+              assert set(z.namelist()) == {"radmehr_os-main/" + p.as_posix() for p in files}
+          print("SHA256:", hashlib.sha256(out.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RUS-release-package
+          path: radmehr_os_update.zip
+          if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RUS-release-package
+      - name: Upload to existing release without overwriting
+        run: |
+          gh release view "$RELEASE_TAG" --repo "$GH_REPO"
+          gh release upload "$RELEASE_TAG" radmehr_os_update.zip --repo "$GH_REPO"
