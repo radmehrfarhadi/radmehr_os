@@ -1,0 +1,36 @@
+name: Feature Request
+description: Suggest a new feature for Radmehr OS
+title: "[FEATURE]: "
+body:
+  - type: input
+    id: feature-name
+    attributes:
+      label: Feature Name
+      description: What feature would you like to add?
+      placeholder: Weather Module
+    validations:
+      required: true
+  - type: textarea
+    id: feature-description
+    attributes:
+      label: Describe your idea
+      description: How should this feature work?
+      placeholder: Describe your idea in detail...
+    validations:
+      required: true
+  - type: textarea
+    id: feature-benefits
+    attributes:
+      label: Why is this feature useful?
+      description: How would this feature help users?
+      placeholder: Explain the benefits...
+    validations:
+      required: true
+  - type: textarea
+    id: feature-context
+    attributes:
+      label: Additional Information
+      description: Is there anything else we should know?
+      placeholder: Add any extra details...
+    validations:
+      required: false
