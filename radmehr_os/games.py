@@ -18,7 +18,7 @@ def Games():
             guess_num = 0
             while True:
                 try:
-                    gessed = int(input("you are gessed... "))
+                    gessed = int(input("Enter your guess: "))
                 except ValueError:
                     print("Please enter a number!")
                     continue

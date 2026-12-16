@@ -1,14 +1,9 @@
 import requests
 import webbrowser
+from bs4 import BeautifulSoup
 
 
 def Space():
-    try:
-        with open("nasa_api_key.txt") as file:
-            api_key = file.read().strip()
-
-    except FileNotFoundError:
-        api_key = ""
 
     while True:
         print("\n--- NASA Space Menu ---")
@@ -25,17 +20,11 @@ def Space():
 
 
         if choice == 1:
-            if not api_key:
-                print("Set your NASA API key in Settings first.")
-                continue
             nasa_date = input(
-                "What day? (Format: YYYY-MM-DD, example: 2026-07-31): "
+                "What day? (Format: YYMMDD, example: 260731): "
             )
 
-            url = (
-                f"https://api.nasa.gov/planetary/apod"
-                f"?api_key={api_key}&date={nasa_date}"
-            )
+            url = f"https://science.nasa.gov/wp-json/wp/v2/apod-basic/{nasa_date}"
 
             try:
                 response = requests.get(url, timeout=15)
@@ -51,27 +40,27 @@ def Space():
                     print(data["url"])
 
                     print("\nExplanation:")
-                    print(data["explanation"])
+                    print(BeautifulSoup(data["explanation"], "html.parser").get_text())
 
                 else:
                     print("NASA Error:")
                     print(data.get("msg"))
 
             except Exception as e:
-                print("NASA request failed.")
+                print("NASA request failed")
 
 
 
         elif choice == 3:
-            url2 = "http://api.open-notify.org/iss-now.json"
+            url2 = "https://api.wheretheiss.at/v1/satellites/25544"
 
             try:
                 response = requests.get(url2, timeout=15)
                 response.raise_for_status()
                 data = response.json()
 
-                lat = data["iss_position"]["latitude"]
-                lon = data["iss_position"]["longitude"]
+                lat = data["latitude"]
+                lon = data["longitude"]
 
                 print("\nISS Location:")
                 print("Latitude:", lat)

@@ -44,7 +44,7 @@ def Exit():
     sys.exit()
 
 def menu():
-    print("choose your field:")
+    print("Choose your field:")
     print("1. Games")
     print("2. AI")
     print("3. Space")
