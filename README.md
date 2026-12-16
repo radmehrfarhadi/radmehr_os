@@ -40,9 +40,17 @@ Radmehr OS combines multiple modules including **Artificial Intelligence, NASA S
 
 **New here? Read the [User Guide](docs/USER_GUIDE.md) to get started.**
 
-[Source code](#-installation) · [Releases](https://github.com/radmehrfarhadi/radmehr_os/releases) · [Report a bug](https://github.com/radmehrfarhadi/radmehr_os/issues/new)
+[Source code](#-installation) · [Releases](https://github.com/radmehrfarhadi/radmehr_os/releases) · [Report a bug](https://github.com/radmehrfarhadi/radmehr_os/issues/new?template=bug_report.yml) · [Suggest a feature](https://github.com/radmehrfarhadi/radmehr_os/issues/new?template=feature_request.yml)
 
-Start with the calculator or terminal games; no API key is needed for those features. AI and NASA APOD require your own API keys.
+Start with the calculator or terminal games; no API key is needed for those features. Gemini AI requires your own API key. The updated Space module on main uses public APOD and ISS endpoints without API keys.
+
+## Upcoming Space Hotfix (development branch)
+
+* Migrated APOD to the public NASA Science WordPress API; enter dates as `YYMMDD` (for example, `160617`).
+* Cleaned HTML explanations using BeautifulSoup.
+* Migrated ISS tracking to the HTTPS Where The ISS At API.
+* Removed NASA API key setup and renumbered Settings.
+* Source customer tests, including the updated APOD and ISS features, were reported successful by the developer. New packaged builds still require testing.
 
 ## What's new in v1.2.1
 
@@ -103,7 +111,6 @@ Released December 13, 2026.
 
 * Change username
 * Update Gemini API key
-* Update NASA API key
 * Run GitHub backup
 * View backup information
 * Manage Radmehr OS settings
@@ -192,7 +199,8 @@ These files should remain on the local computer and **must never be committed to
 
 * 🐍 Python
 * 🤖 Google Gemini API
-* 🌌 NASA API
+* 🌌 NASA Science APOD API and Where The ISS At API
+* BeautifulSoup (HTML parsing)
 * 🔀 Git
 * 🐙 GitHub
 * 📡 REST APIs
@@ -243,6 +251,7 @@ Current dependencies include:
 * `requests`
 * `google-genai`
 * `psutil`
+* `beautifulsoup4`
 
 > Python standard-library modules do not need to be added to `requirements.txt`.
 
@@ -289,7 +298,7 @@ Trusted public code signing is not yet available. An application to SignPath Fou
 
 ### Privacy
 
-Radmehr OS may connect to third-party network services only when the user explicitly uses features that require them, including Google Gemini, NASA APIs, GitHub backup/synchronization, and the RRS recovery service. The project does not intentionally transfer information to other networked systems unless specifically requested by the user or required for a user-invoked feature.
+Radmehr OS may connect to third-party network services only when the user explicitly uses features that require them, including Google Gemini, NASA APIs, Where The ISS At, GitHub backup/synchronization, and the RRS recovery service. The project does not intentionally transfer information to other networked systems unless specifically requested by the user or required for a user-invoked feature.
 
 When recovery is explicitly invoked, RRS communicates with the project's recovery backend to request and verify an email code. Local security-question answers and new developer passwords are checked or processed locally.
 
