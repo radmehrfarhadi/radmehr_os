@@ -2,6 +2,8 @@
 
 Welcome! Radmehr OS is a Python command-line OS simulator, not a replacement for Windows or Linux.
 
+This guide describes the current source on `main`; older releases may have different Settings numbers and NASA API key requirements.
+
 ## Getting started
 
 Install Python 3 (the Windows build uses Python 3.13) and Git. In a terminal:
@@ -38,11 +40,15 @@ Choose 1 from the main menu. Choose 1 for Number Guessing (1–100), or 2 for Ro
 
 ## AI and Space
 
-Gemini chat and NASA Astronomy Picture of the Day require your own corresponding API keys and internet access. In Settings, option 1 edits the Gemini key and option 2 edits the NASA key. The ISS tracker also requires internet access. External services may be unavailable or have usage limits. Games and the calculator do not need API keys.
+Gemini chat requires your own Gemini API key and internet access. In Settings, option 1 edits the Gemini key.
+
+Choose 3 from the main menu to open Space. Choose 1 for NASA Astronomy Picture of the Day and enter a date in `YYMMDD` format (for example, `160617` for June 17, 2016). The program opens the image URL and displays the title and cleaned explanation. Choose 3 for ISS location to display coordinates and open Google Maps. Choose 2 to exit Space.
+
+The updated APOD and ISS services do not require API keys, but both need internet access. External services may be unavailable or have usage limits. Games and the calculator do not need API keys.
 
 ## Settings and updates
 
-Choose 5 from the main menu. Option 3 changes your nickname; option 6 checks for updates. Option 7 exits the normal Settings menu.
+Choose 5 from the main menu. Option 2 changes your nickname; option 5 checks for updates. Option 6 exits the normal Settings menu. Options 3 and 4 are reserved for developer access and recovery.
 
 RUS automatic installation is experimental and intended for Python source installations. Packaged EXE builds can check for updates but do not automatically install source updates. Back up important local data before updating. Developer Mode, developer recovery, and GitHub backup are private development features, not required for normal users.
 
@@ -54,6 +60,6 @@ If imports fail, rerun the dependency installation command. If an online feature
 
 ## Feedback
 
-Found a bug or have an idea? [Open an issue](https://github.com/radmehrfarhadi/radmehr_os/issues/new) with your version, operating system, steps to reproduce, and expected versus actual behavior. Remove personal information and secrets first.
+Found a bug or have an idea? [Report a bug](https://github.com/radmehrfarhadi/radmehr_os/issues/new?template=bug_report.yml) or [suggest a feature](https://github.com/radmehrfarhadi/radmehr_os/issues/new?template=feature_request.yml) with your version, operating system, steps to reproduce, and expected versus actual behavior. Remove personal information and secrets first.
 
 Thanks for trying Radmehr OS!
