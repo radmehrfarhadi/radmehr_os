@@ -47,7 +47,7 @@ Start with the calculator or terminal games; no API key is needed for those feat
 ## Upcoming Space Hotfix (development branch)
 
 * Migrated APOD to the public NASA Science WordPress API; enter dates as `YYMMDD` (for example, `160617`).
-* Cleaned HTML explanations using BeautifulSoup.
+* Cleaned HTML explanations using Python's built-in HTML parser, without new dependencies.
 * Migrated ISS tracking to the HTTPS Where The ISS At API.
 * Removed NASA API key setup and renumbered Settings.
 * Source customer tests, including the updated APOD and ISS features, were reported successful by the developer. New packaged builds still require testing.
@@ -200,7 +200,6 @@ These files should remain on the local computer and **must never be committed to
 * 🐍 Python
 * 🤖 Google Gemini API
 * 🌌 NASA Science APOD API and Where The ISS At API
-* BeautifulSoup (HTML parsing)
 * 🔀 Git
 * 🐙 GitHub
 * 📡 REST APIs
@@ -251,7 +250,6 @@ Current dependencies include:
 * `requests`
 * `google-genai`
 * `psutil`
-* `beautifulsoup4`
 
 > Python standard-library modules do not need to be added to `requirements.txt`.
 
