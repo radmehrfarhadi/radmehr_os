@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - '.github/workflows/msix-build.yml'
+      - 'packaging/msix_entry.py'
+      - 'radmehr_os/**'
 permissions:
   contents: read
 jobs:
@@ -19,7 +21,7 @@ jobs:
         run: |
           python -m pip install -r radmehr_os/requirements.txt
           python -m pip install pyinstaller pillow
-          pyinstaller --onedir --name radmehr_os --icon=radmehr_os_logo.ico radmehr_os/radmehr_os.py
+          pyinstaller --onedir --name radmehr_os --paths radmehr_os --icon=radmehr_os_logo.ico packaging/msix_entry.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Prepare package
         run: |
@@ -44,6 +46,14 @@ jobs:
           "@ | Set-Content package/AppxManifest.xml -Encoding utf8
           $private = @('password.hash','password.hash.tmp','recovery.hash','recovery_email.txt','api_key_radmehr_os.txt','nasa_api_key.txt','.env','name_radmehr_os.txt')
           if (Get-ChildItem package -Recurse -Force -File | Where-Object { $private -contains $_.Name }) { throw 'Private files detected' }
+      - name: Test MSIX entry point and writable user data
+        run: |
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'radmehr-msix-test'
+          @('MSIXTest','5','3','UpdatedName','4','5','6','7','0') | .\package\radmehr_os.exe
+          if ($LASTEXITCODE -ne 0) { throw 'MSIX entry point failed' }
+          $name = Get-Content "$env:LOCALAPPDATA\RadmehrOS\MSIX\name_radmehr_os.txt" -Raw
+          if ($name -ne 'UpdatedName') { throw 'User data test failed' }
+          if (Test-Path package/name_radmehr_os.txt) { throw 'Unexpected package write' }
       - name: Pack unsigned MSIX
         run: |
           $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter MakeAppx.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
