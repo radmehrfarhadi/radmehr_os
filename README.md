@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="radmehr_os_logo.png" width="300" alt="Radmehr OS Logo">
+  <img src="radmehr_os_logo.ico" width="100" alt="Radmehr OS Logo">
 </p>
 
 <h1 align="center">🚀 Radmehr OS</h1>
@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>v1.1 — The Recovery Update</b>
+  <b>v1.2.1 — The RUS Hotfix</b>
 </p>
 
 ---
@@ -29,6 +29,18 @@ Radmehr OS combines multiple modules including **Artificial Intelligence, NASA S
 🚧 The project is actively under development, with new features being added continuously.
 
 ---
+
+## Try Radmehr OS
+
+[Source code](#-installation) · [Releases](https://github.com/radmehrfarhadi/radmehr_os/releases) · [Report a bug](https://github.com/radmehrfarhadi/radmehr_os/issues/new)
+
+Start with the calculator or terminal games; no API key is needed for those features. AI and NASA APOD require your own API keys.
+
+## What's new in v1.2.1
+
+The Radmehr Update System (RUS) checks GitHub releases, verifies SHA-256 digests, and supports backup and rollback for Python source installations. Version 1.2.1 addresses a Windows terminal restart issue.
+
+Windows EXE and experimental MSIX builds are available through [GitHub Actions](https://github.com/radmehrfarhadi/radmehr_os/actions). MSIX packaging and user-data smoke tests have passed, but installed-package testing and trusted public signing are still pending. Do not bypass security warnings to install experimental packages.
 
 ## 🆕 What's New in v1.1
 
@@ -222,7 +234,7 @@ Current dependencies include:
 
 * `requests`
 * `google-genai`
-* `bcrypt`
+* `psutil`
 
 > Python standard-library modules do not need to be added to `requirements.txt`.
 
@@ -241,11 +253,14 @@ Current dependencies include:
 * [x] Calculator
 * [x] Radmehr Recovery System (initial implementation)
 * [x] Improved GitHub Backup
+* [x] Radmehr Update System (source builds)
+* [x] Experimental MSIX packaging
 
 ### ⏳ Planned
 
 * [ ] Additional recovery security testing and distribution setup
 * [ ] Retry unpublished commits in GitHub Backup
+* [ ] Installed MSIX testing and trusted public signing
 * [ ] Weather Module
 * [ ] Voice Assistant
 * [ ] File Manager
@@ -257,7 +272,7 @@ Current dependencies include:
 
 ## 🔏 Code signing policy
 
-Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+Trusted public code signing is not yet available. An application to SignPath Foundation is pending reconsideration. Experimental MSIX builds use temporary self-signed test certificates, not SignPath or Microsoft Store certificates.
 
 ### Team roles
 
@@ -276,7 +291,7 @@ Users of network-dependent features are also subject to the privacy policies and
 
 ## 🤝 Contributing
 
-Suggestions, bug reports, and pull requests are welcome.
+Suggestions, bug reports, and pull requests are welcome. If you try Radmehr OS, tell us which module you used, what worked, and what could be improved. For bug reports, include the version, operating system, and steps to reproduce the issue. Please remove personal information and API keys from logs.
 
 You can:
 
@@ -294,7 +309,6 @@ You can:
 
 🐙 GitHub: [@radmehrfarhadi](https://github.com/radmehrfarhadi)
 
-🌐 Website: [radmehr-farhadi.ir](https://radmehr-farhadi.ir/)
 
 ---
 
