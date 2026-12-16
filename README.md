@@ -30,6 +30,12 @@ Radmehr OS combines multiple modules including **Artificial Intelligence, NASA S
 
 ---
 
+## Terminal demo
+
+![Radmehr OS terminal demonstration](docs/terminal-demo.svg)
+
+*Reconstructed from actual terminal output, with the username anonymized.*
+
 ## Try Radmehr OS
 
 [Source code](#-installation) · [Releases](https://github.com/radmehrfarhadi/radmehr_os/releases) · [Report a bug](https://github.com/radmehrfarhadi/radmehr_os/issues/new)
