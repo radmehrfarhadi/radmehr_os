@@ -55,3 +55,26 @@ jobs:
           name: RadmehrOS-MSIX-unsigned
           path: RadmehrOS-experimental.msix
           if-no-files-found: error
+
+      - name: Sign experimental package with ephemeral test certificate
+        run: |
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=RadmehrOSExperimental' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy NonExportable -HashAlgorithm SHA256 -NotAfter (Get-Date).AddDays(30)
+          try {
+            Export-Certificate -Cert $cert -FilePath RadmehrOS-Test.cer | Out-Null
+            Copy-Item RadmehrOS-experimental.msix RadmehrOS-test-signed.msix
+            $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $tool) { throw 'SignTool not found' }
+            & $tool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint /s My RadmehrOS-test-signed.msix
+            if ($LASTEXITCODE -ne 0) { throw 'Signing failed' }
+            Get-FileHash RadmehrOS-Test.cer, RadmehrOS-test-signed.msix -Algorithm SHA256 | Format-List | Out-File Test-SHA256.txt
+          } finally {
+            Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RadmehrOS-MSIX-test-signed
+          path: |
+            RadmehrOS-test-signed.msix
+            RadmehrOS-Test.cer
+            Test-SHA256.txt
+          if-no-files-found: error
