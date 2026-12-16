@@ -1,6 +1,31 @@
 import requests
 import webbrowser
-from bs4 import BeautifulSoup
+from html.parser import HTMLParser
+
+
+class _ExplanationParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("br", "p", "div"):
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in ("p", "div"):
+            self.parts.append("\n")
+
+
+def clean_explanation(html):
+    parser = _ExplanationParser()
+    parser.feed(html)
+    parser.close()
+    return "".join(parser.parts).strip()
+
 
 
 def Space():
@@ -40,7 +65,7 @@ def Space():
                     print(data["url"])
 
                     print("\nExplanation:")
-                    print(BeautifulSoup(data["explanation"], "html.parser").get_text())
+                    print(clean_explanation(data["explanation"]))
 
                 else:
                     print("NASA Error:")
