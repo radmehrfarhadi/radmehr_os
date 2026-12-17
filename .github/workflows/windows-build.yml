@@ -106,6 +106,19 @@ jobs:
           name: RadmehrOS-Windows
           path: dist/radmehr_os/
 
+      - name: Build experimental single-file executable
+        run: |
+          pyinstaller --onefile --name radmehr_os --icon=radmehr_os_logo.ico --distpath dist-onefile --workpath build-onefile --specpath build-onefile radmehr_os/radmehr_os.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-FileHash dist-onefile/radmehr_os.exe -Algorithm SHA256
+
+      - name: Upload experimental single-file executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: RadmehrOS-Windows-OneFile-Experimental
+          path: dist-onefile/radmehr_os.exe
+          if-no-files-found: error
+
       - name: Create Windows RUS package
         run: |
           $privateFiles = @("name_radmehr_os.txt", "api_key_radmehr_os.txt", "nasa_api_key.txt", ".env", "last_backup.txt", "request.txt", "admin.txt", "password.hash", "password.hash.tmp", "recovery.hash", "recovery_email.txt")
