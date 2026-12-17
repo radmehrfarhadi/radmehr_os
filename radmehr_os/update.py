@@ -8,6 +8,23 @@ import subprocess
 import sys
 import os
 
+def get_installation_type():
+    if not getattr(sys, "frozen", False):
+        return "source"
+
+    if sys.platform == "win32":
+        return "windows"
+
+    return "unsupported"
+def get_package_name():
+    installation = get_installation_type()
+
+    if installation == "source":
+        return "radmehr_os_update.zip"
+    elif installation == "windows":
+        return "radmehr_os_windows_update.zip"
+    raise ValueError
+
 def get_current_version():
     if getattr(sys, "frozen", False):
         base = Path(sys.executable).resolve().parent
@@ -94,7 +111,7 @@ def get_release_info():
         parts = tag.split(".")
         if not parts or not all(part.isascii() and part.isdigit() for part in parts):
             continue
-        if not any(asset.get("name") == "radmehr_os_update.zip"
+        if not any(asset.get("name") == get_package_name()
                    for asset in release.get("assets", [])):
             continue
         candidates.append((tuple(map(int, parts)), release))
@@ -108,7 +125,7 @@ def get_latest_version():
     return version.removeprefix("v")
 def get_update_asset(release):
     for asset in release["assets"]:
-        if asset["name"] == "radmehr_os_update.zip":
+        if asset["name"] == get_package_name():
             return asset
     raise FileNotFoundError("Update package not found!")
 def get_expected_checksum(asset):
