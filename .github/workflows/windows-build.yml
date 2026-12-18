@@ -1,4 +1,3 @@
-
 name: Build Radmehr OS for Windows
 
 on:
@@ -31,20 +30,33 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r radmehr_os/requirements.txt
-          pip install pyinstaller pillow
+          python -m pip install -r radmehr_os/requirements.txt
+          python -m pip install pyinstaller pillow
 
       - name: Verify version file
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          Get-Content radmehr_os/version.txt
-          if ($env:RELEASE_TAG -and ((Get-Content radmehr_os/version.txt -Raw).Trim() -ne $env:RELEASE_TAG.TrimStart('v'))) { throw 'Release version mismatch' }
-          if (!(Test-Path radmehr_os/version.txt)) { exit 1 }
+          if (!(Test-Path radmehr_os/version.txt)) {
+            throw "Version file not found!"
+          }
 
-      - name: Build Radmehr OS
+          $version = (Get-Content radmehr_os/version.txt -Raw).Trim()
+          Write-Host "Radmehr OS version: $version"
+
+          if ($env:RELEASE_TAG -and ($version -ne $env:RELEASE_TAG.TrimStart('v'))) {
+            throw "Release version mismatch!"
+          }
+
+      - name: Test RUS 2.0 source
         run: |
-          pyinstaller --onedir --name radmehr_os --icon=radmehr_os_logo.ico radmehr_os/radmehr_os.py
+          python radmehr_os/windows_updater.py --test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Radmehr OS OneDir
+        run: |
+          python -m PyInstaller --onedir --name radmehr_os --icon=radmehr_os_logo.ico radmehr_os/radmehr_os.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Add Radmehr OS data files
         run: |
@@ -66,11 +78,55 @@ jobs:
             "recovery.hash",
             "recovery_email.txt"
           )
-          Get-ChildItem -Path dist/radmehr_os -Recurse -Force -File | Where-Object {
-            $privateFiles -contains $_.Name
-          } | Remove-Item -Force
 
-      - name: Verify clean Windows build
+          Get-ChildItem dist/radmehr_os -Recurse -Force -File |
+            Where-Object { $privateFiles -contains $_.Name } |
+            Remove-Item -Force
+
+      - name: Smoke test OneDir
+        working-directory: dist/radmehr_os
+        run: |
+          @("BuildTest", "0") | .\radmehr_os.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item name_radmehr_os.txt -ErrorAction SilentlyContinue
+
+      - name: Build Radmehr OS OneFile
+        run: |
+          python -m PyInstaller --onefile --name radmehr_os --icon=radmehr_os_logo.ico --add-data "radmehr_os/version.txt:." --distpath dist-onefile --workpath build-onefile --specpath build-onefile radmehr_os/radmehr_os.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build RUS 2.0 Windows updater
+        run: |
+          python -m PyInstaller --onefile --name windows_updater --distpath dist-onefile --workpath build-updater --specpath build-updater radmehr_os/windows_updater.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Test compiled RUS 2.0 updater
+        working-directory: dist-onefile
+        run: |
+          .\windows_updater.exe --test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Smoke test OneFile
+        working-directory: dist-onefile
+        run: |
+          $version = (Get-Content ../radmehr_os/version.txt -Raw).Trim()
+
+          $output = @("BuildTest", "0") | .\radmehr_os.exe
+          $exitCode = $LASTEXITCODE
+
+          $output | Write-Host
+
+          if ($exitCode -ne 0) {
+            exit $exitCode
+          }
+
+          if (($output -join "`n") -notmatch [regex]::Escape("v$version")) {
+            throw "Embedded version mismatch!"
+          }
+
+          Remove-Item name_radmehr_os.txt -ErrorAction SilentlyContinue
+
+      - name: Verify clean Windows builds
         run: |
           $privateFiles = @(
             "name_radmehr_os.txt",
@@ -85,47 +141,52 @@ jobs:
             "recovery.hash",
             "recovery_email.txt"
           )
-          $found = Get-ChildItem -Path dist/radmehr_os -Recurse -Force -File | Where-Object {
-            $privateFiles -contains $_.Name
-          }
+
+          $found = Get-ChildItem -Path dist/radmehr_os,dist-onefile -Recurse -Force -File |
+            Where-Object { $privateFiles -contains $_.Name }
+
           if ($found) {
-            $found | ForEach-Object { Write-Host "Private file found: $($_.FullName)" }
-            exit 1
+            $found | ForEach-Object {
+              Write-Host "Private file found: $($_.FullName)"
+            }
+            throw "Private runtime files detected!"
           }
 
-      - name: Smoke test Windows executable
-        working-directory: dist/radmehr_os
+      - name: Generate SHA-256 checksums
+        working-directory: dist-onefile
         run: |
-          @("BuildTest", "0") | .\radmehr_os.exe
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Remove-Item name_radmehr_os.txt -ErrorAction SilentlyContinue
+          $files = @("radmehr_os.exe", "windows_updater.exe")
 
-      - name: Upload Windows build
+          $checksums = foreach ($file in $files) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+            "$hash  $file"
+          }
+
+          $checksums | Set-Content SHA256SUMS.txt -Encoding ascii
+          Get-Content SHA256SUMS.txt
+
+      - name: Upload Windows OneDir build
         uses: actions/upload-artifact@v4
         with:
           name: RadmehrOS-Windows
           path: dist/radmehr_os/
+          if-no-files-found: error
 
-      - name: Build experimental single-file executable
-        run: |
-          pyinstaller --onefile --name radmehr_os --icon=radmehr_os_logo.ico --distpath dist-onefile --workpath build-onefile --specpath build-onefile radmehr_os/radmehr_os.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-FileHash dist-onefile/radmehr_os.exe -Algorithm SHA256
-
-      - name: Upload experimental single-file executable
+      - name: Upload Windows OneFile with RUS 2.0
         uses: actions/upload-artifact@v4
         with:
           name: RadmehrOS-Windows-OneFile-Experimental
-          path: dist-onefile/radmehr_os.exe
+          path: |
+            dist-onefile/radmehr_os.exe
+            dist-onefile/windows_updater.exe
+            dist-onefile/SHA256SUMS.txt
           if-no-files-found: error
 
       - name: Create Windows RUS package
         run: |
-          $privateFiles = @("name_radmehr_os.txt", "api_key_radmehr_os.txt", "nasa_api_key.txt", ".env", "last_backup.txt", "request.txt", "admin.txt", "password.hash", "password.hash.tmp", "recovery.hash", "recovery_email.txt")
-          $found = Get-ChildItem dist/radmehr_os -Recurse -Force -File | Where-Object { $privateFiles -contains $_.Name }
-          if ($found) { throw "Private runtime files found after smoke test" }
           python -c "from pathlib import Path; import zipfile; root=Path('dist/radmehr_os'); assert (root/'radmehr_os.exe').is_file(); assert (root/'_internal').is_dir(); assert (root/'radmehr_os/version.txt').is_file(); files=sorted(p for p in root.rglob('*') if p.is_file()); assert not any(p.is_symlink() for p in files); z=zipfile.ZipFile('radmehr_os_windows_update.zip','w',zipfile.ZIP_DEFLATED); [z.write(p,p.relative_to(root).as_posix()) for p in files]; z.close(); z=zipfile.ZipFile('radmehr_os_windows_update.zip'); assert z.testzip() is None; z.close()"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
           Get-FileHash radmehr_os_windows_update.zip -Algorithm SHA256
 
       - name: Upload Windows RUS package
@@ -139,15 +200,19 @@ jobs:
     if: github.event_name == 'release'
     needs: build-windows
     runs-on: ubuntu-latest
+
     permissions:
       contents: write
+
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RELEASE_TAG: ${{ github.event.release.tag_name }}
+
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: RUS-Windows-update
+
       - name: Attach Windows update to release
         run: gh release upload "$RELEASE_TAG" radmehr_os_windows_update.zip --repo "$GH_REPO"
