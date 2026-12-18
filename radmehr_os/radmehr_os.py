@@ -6,6 +6,7 @@ from ai import AI
 from games import Games
 from settings import Settings
 from tools import Tools
+from update import get_current_version
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stdin.reconfigure(encoding="utf-8")
@@ -20,10 +21,7 @@ def main():
     menu()
 
 def hello():
-    with open("radmehr_os/version.txt", "r") as file:
-        version = file.read()
-
-    print(f"hello welcome to the radmehr_os v{version}!")
+    print(f"hello welcome to the radmehr_os v{get_current_version()}!")
 
 def get_name_and_print():
     try:

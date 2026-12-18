@@ -2,6 +2,7 @@ from github_backup import backup
 from mode import mode
 from recovery import forgot_password
 from update import run_update
+import sys
 
 def _read_choice():
     try:
@@ -56,6 +57,10 @@ def Settings():
                 except FileNotFoundError:
                     print("No backup found yet.")
             elif choose == 5:
+                if getattr(sys, "frozen", False):
+                    print("Version editing is only available in Python mode!")
+                    continue
+
                 new_version = input("whats new version?")
                 with open("radmehr_os/version.txt", "w") as file:
                     file.write(new_version)

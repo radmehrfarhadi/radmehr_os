@@ -8,6 +8,56 @@ import subprocess
 import sys
 import os
 
+def download_windows_update(asset):
+    url = asset["browser_download_url"]
+
+    temp_dir = Path(tempfile.mkdtemp(prefix="rus_download_"))
+    new_exe_path = temp_dir / "radmehr_os.exe"
+
+    try:
+        with requests.get(url, stream=True, timeout=30) as update:
+            update.raise_for_status()
+
+            with new_exe_path.open("wb") as file:
+                for chunk in update.iter_content(chunk_size=8192):
+                    file.write(chunk)
+
+        return new_exe_path
+
+    except Exception:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise
+
+def launch_windows_installer(new_exe_path, expected_hash):
+    exe_path = Path(sys.executable).resolve()
+    pid = os.getpid()
+    installer_path = exe_path.parent / "windows_updater.exe"
+
+    if not installer_path.is_file():
+        raise FileNotFoundError("Windows updater not found!")
+
+    temp_dir = Path(tempfile.mkdtemp(prefix="radmehr_update_"))
+    temp_installer = temp_dir / "windows_updater.exe"
+
+    shutil.copy2(installer_path, temp_installer)
+
+    env = os.environ.copy()
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+
+    subprocess.Popen(
+        [
+            str(temp_installer),
+            str(exe_path),
+            str(Path(new_exe_path).resolve()),
+            str(pid),
+            expected_hash
+        ],
+        cwd=str(temp_dir),
+        creationflags=subprocess.CREATE_NEW_CONSOLE,
+        env=env
+    )
+
+    sys.exit(0)
 def get_installation_type():
     if not getattr(sys, "frozen", False):
         return "source"
@@ -22,11 +72,15 @@ def get_package_name():
     if installation == "source":
         return "radmehr_os_update.zip"
     elif installation == "windows":
-        return "radmehr_os_windows_update.zip"
+        return "radmehr_os.exe"
     raise ValueError
 
 def get_current_version():
     if getattr(sys, "frozen", False):
+        if sys.platform == "win32":
+            embedded_version = Path(__file__).resolve().with_name("version.txt")
+            if embedded_version.is_file():
+                return embedded_version.read_text(encoding="utf-8").strip()
         base = Path(sys.executable).resolve().parent
         folder = "data" if sys.platform == "darwin" else "radmehr_os"
         return (base / folder / "version.txt").read_text(encoding="utf-8").strip()
@@ -66,14 +120,16 @@ def verify_update():
 
     print("Valid ZIP file!")
     return True
-def calculate_checksum():
+def calculate_checksum(file_path="update.zip"):
     sha256 = hashlib.sha256()
-    with open("update.zip", "rb") as file:
-        readed = file.read()
-        sha256.update(readed)
+
+    with open(file_path, "rb") as file:
+        for chunk in iter(lambda: file.read(8192), b""):
+            sha256.update(chunk)
+
     return sha256.hexdigest()
-def verify_checksum(expected_hash):
-    actual_hash = calculate_checksum()
+def verify_checksum(expected_hash, file_path="update.zip"):
+    actual_hash = calculate_checksum(file_path)
     if expected_hash == actual_hash:
         print("Checksum verified!")
         return True
@@ -143,6 +199,34 @@ def get_expected_checksum(asset):
         raise ValueError("Invalid checksum characters!")
 
     return checksum.lower()
+def run_windows_update(asset, expected_hash, latest):
+    new_exe_path = download_windows_update(asset)
+
+    if not verify_checksum(expected_hash, new_exe_path):
+        shutil.rmtree(new_exe_path.parent)
+        return
+
+    print("Update is ready to install!")
+    answer = input(f"Install Radmehr OS {latest}? (y/n): ")
+
+    if answer.strip().lower() != "y":
+        shutil.rmtree(new_exe_path.parent)
+        print("Update cancelled!")
+        return
+
+    launch_windows_installer(new_exe_path, expected_hash)
+def supports_windows_update():
+    if get_installation_type() != "windows":
+        return False
+
+    exe_dir = Path(sys.executable).resolve().parent
+    bundle_dir = Path(sys._MEIPASS).resolve()
+
+    return (
+        bundle_dir.parent == Path(tempfile.gettempdir()).resolve()
+        and bundle_dir.name.startswith("_MEI")
+        and (exe_dir / "windows_updater.exe").is_file()
+    )
 def run_update():
     release = get_release_info()
 
@@ -154,6 +238,13 @@ def run_update():
 
     if current_version >= latest_version:
         print("No update needed!")
+        return
+
+    if False and supports_windows_update():
+        asset = get_update_asset(release)
+        expected_hash = get_expected_checksum(asset)
+
+        run_windows_update(asset, expected_hash, latest)
         return
 
     if getattr(sys, "frozen", False):
