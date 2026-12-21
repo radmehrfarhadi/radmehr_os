@@ -20,7 +20,8 @@ allowed_files = [
     "update.py",
     "updater.py",
     "requirements.txt",
-    "backup_history.py"
+    "backup_history.py",
+    "rus_security.py"
 ]
 
 def backup_current_version(install_dir):

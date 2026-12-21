@@ -8,10 +8,9 @@ import subprocess
 import sys
 import os
 
-from rus_security import verify_manifest, verify_version, verify_file
-
 
 def get_verified_manifest(release, current_version):
+    from rus_security import verify_manifest, verify_version
     manifest_asset, signature_asset = get_security_assets(release)
 
     manifest_bytes = download_security_asset(manifest_asset, 16384)
@@ -361,6 +360,7 @@ def get_expected_checksum(asset):
 
 
 def run_windows_update(release, current_version):
+    from rus_security import verify_file
     manifest, manifest_bytes, signature = get_verified_manifest(
         release,
         current_version
