@@ -72,6 +72,10 @@ jobs:
           JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         run: |
           set -o pipefail
+          # p4a's dependency resolver can drop version pins from buildozer.spec.
+          # Enforce the existing charset-normalizer pin in the pip subprocesses too.
+          export PIP_CONSTRAINT="$RUNNER_TEMP/radmehr-android-constraints.txt"
+          printf '%s\n' 'charset-normalizer==3.4.3' > "$PIP_CONSTRAINT"
           buildozer -v android debug 2>&1 | tee build.log
 
       - name: Upload APK
