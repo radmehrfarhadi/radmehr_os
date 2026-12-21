@@ -45,10 +45,11 @@ jobs:
         run: |
           SDK="$RUNNER_TEMP/radmehr-android-sdk"
           mkdir -p "$SDK/cmdline-tools"
-          ln -s "$ANDROID_HOME/cmdline-tools/latest" "$SDK/cmdline-tools/latest"
+          # Copy the tools so avdmanager resolves this SDK rather than the runner SDK.
+          cp -aL "$ANDROID_HOME/cmdline-tools/latest" "$SDK/cmdline-tools/latest"
           # Buildozer 1.6.0 expects sdkmanager under tools/bin.
           ln -s cmdline-tools/latest "$SDK/tools"
-          SDKMANAGER="$SDK/tools/bin/sdkmanager"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
           # Ignore only the expected SIGPIPE from yes, not sdkmanager failures.
           (set +o pipefail; yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses)
@@ -56,6 +57,11 @@ jobs:
             "platform-tools" "platforms;android-33" "build-tools;35.0.0"
           test -x "$SDK/build-tools/35.0.0/aidl"
           test -f "$SDK/platforms/android-33/android.jar"
+          export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK"
+          # p4a discovers installed APIs through avdmanager, not android.jar.
+          "$SDK/cmdline-tools/latest/bin/avdmanager" list target > "$RUNNER_TEMP/radmehr-android-targets.txt"
+          cat "$RUNNER_TEMP/radmehr-android-targets.txt"
+          grep -Eq '^[[:space:]]*API level: 33[[:space:]]*$' "$RUNNER_TEMP/radmehr-android-targets.txt"
           # Use an isolated SDK; do not let Buildozer select preview tools.
           sed -i "/^android.accept_sdk_license = True/a android.sdk_path = $SDK\nandroid.skip_update = True" buildozer.spec
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
