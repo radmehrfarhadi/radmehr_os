@@ -14,7 +14,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
 
     steps:
@@ -37,7 +37,29 @@ jobs:
       - name: Install Buildozer
         run: |
           python -m pip install --upgrade pip setuptools wheel
-          python -m pip install buildozer
+          python -m pip install buildozer==1.6.0
+
+      - name: Install stable Android SDK components
+        env:
+          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+        run: |
+          SDK="$RUNNER_TEMP/radmehr-android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+          ln -s "$ANDROID_HOME/cmdline-tools/latest" "$SDK/cmdline-tools/latest"
+          # Buildozer 1.6.0 expects sdkmanager under tools/bin.
+          ln -s cmdline-tools/latest "$SDK/tools"
+          SDKMANAGER="$SDK/tools/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          # Ignore only the expected SIGPIPE from yes, not sdkmanager failures.
+          (set +o pipefail; yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses)
+          "$SDKMANAGER" --sdk_root="$SDK" --channel=0 \
+            "platform-tools" "platforms;android-33" "build-tools;35.0.0"
+          test -x "$SDK/build-tools/35.0.0/aidl"
+          test -f "$SDK/platforms/android-33/android.jar"
+          # Use an isolated SDK; do not let Buildozer select preview tools.
+          sed -i "/^android.accept_sdk_license = True/a android.sdk_path = $SDK\nandroid.skip_update = True" buildozer.spec
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
 
       - name: Build APK
         env:
