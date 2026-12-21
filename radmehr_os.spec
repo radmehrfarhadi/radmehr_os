@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['radmehr_os/radmehr_os.py'],
+    ['radmehr_os\\radmehr_os.py'],
     pathex=[],
     binaries=[],
     datas=[('radmehr_os/version.txt', '.')],
