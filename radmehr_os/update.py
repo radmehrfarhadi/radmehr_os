@@ -441,9 +441,8 @@ def run_update():
         print("No update needed!")
         return
 
-    # Keep Windows automatic installation disabled
-    # until signed installer integration is complete.
-    if False and supports_windows_update():
+    # Enable signed Windows updates on supported installations.
+    if supports_windows_update():
         run_windows_update(release, current)
         return
 

@@ -13,7 +13,7 @@ private_key = serialization.load_pem_private_key(
     private_key_bytes,
     password=password
 )
-exe_path = Path("dist/radmehr_os.exe")
+exe_path = Path("dist/RUS-New-Version/radmehr_os.exe")
 byte_exe_path = exe_path.read_bytes()
 exe_hash = hashlib.sha256(byte_exe_path).hexdigest()
 version = Path("radmehr_os/version.txt").read_text().strip()

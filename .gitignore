@@ -23,3 +23,10 @@ __pycache__/
 # RUS downloaded update packages
 /update.zip
 /update.zip.part
+
+# Additional security exclusions
+nasa_api_key.txt
+private_key.pem
+*.key
+.env.*
+/RUS-HTTP-Source/
